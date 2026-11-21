@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Input Produk dan Kategori</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; font: 14px/1.4 system-ui, sans-serif; }
+  iframe { flex: 1; width: 100%; border: 0; }
+  p { margin: 0; padding: 0.35rem 0.75rem; }
+</style>
+</head>
+<body>
+<iframe id="app" title="Input Produk dan Kategori"></iframe>
+<p>Jika aplikasi tidak tampil, <a id="direct" target="_blank" rel="noopener">buka di tab baru</a>.</p>
+
+<script>
+  // Paste the web app URL from Apps Script (Deploy > Manage deployments). It ends in /exec.
+  const APP_URL = 'https://script.google.com/macros/s/AKfycbx8FmjfQSwXkmai6X_GzgGgHxBXkGSK52sNZZA5iFQsfwiUcWz7wjCTXyoCdIn4LvJ6/exec';
+
+  document.getElementById('app').src = APP_URL;
+  document.getElementById('direct').href = APP_URL;
+</script>
+<noscript>Halaman ini membutuhkan JavaScript.</noscript>
+</body>
+</html>
