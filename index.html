@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Client for the product & category form. Hosted on GitHub Pages; data goes through the Apps Script Web App (Code.gs).
-  Layout: sidebar menu (top strip on small screens) -> Dashboard (product + category tables), Input Produk, Input Kategori, Ekspor CSV.
+  Layout: sidebar menu (top strip on small screens) -> Daftar produk, Daftar kategori, Input Produk, Input Kategori, Ekspor CSV.
   Dependencies (loaded from CDN, internet required):
     Tailwind CSS Play CDN 3.4.17, jQuery 3.7.1, DataTables 1.13.11 (its own stylesheet is not used; see <style>), Font Awesome Free 6.7.2 (icons), Select2 4.1.0-rc.0 (searchable selects; plain selects if it fails to load).
   Security: record text is rendered with DOM APIs or DataTables' render.text(), never raw innerHTML.
@@ -287,7 +287,8 @@
   <div class="brand"><i class="fa-solid fa-book" aria-hidden="true"></i><span>Toko An-Nawawi</span></div>
   <nav aria-label="Navigasi utama">
     <div role="tablist" aria-label="Menu utama" aria-orientation="vertical" class="nav">
-      <button type="button" role="tab" class="tab" id="tab-dashboard" data-tab="dashboard" aria-controls="panel-dashboard" aria-selected="true"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span>Daftar barang</span></button>
+      <button type="button" role="tab" class="tab" id="tab-daftar-produk" data-tab="daftar-produk" aria-controls="panel-daftar-produk" aria-selected="true"><i class="fa-solid fa-table-list" aria-hidden="true"></i><span>Daftar produk</span></button>
+      <button type="button" role="tab" class="tab" id="tab-daftar-kategori" data-tab="daftar-kategori" aria-controls="panel-daftar-kategori" aria-selected="false" tabindex="-1"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Daftar kategori</span></button>
       <button type="button" role="tab" class="tab" id="tab-produk" data-tab="produk" aria-controls="panel-produk" aria-selected="false" tabindex="-1"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Tambah produk</span></button>
       <button type="button" role="tab" class="tab" id="tab-kategori" data-tab="kategori" aria-controls="panel-kategori" aria-selected="false" tabindex="-1"><i class="fa-solid fa-tags" aria-hidden="true"></i><span>Tambah kategori</span></button>
       <button type="button" role="tab" class="tab" id="tab-ekspor" data-tab="ekspor" aria-controls="panel-ekspor" aria-selected="false" tabindex="-1"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>Unduh CSV</span></button>
@@ -307,8 +308,8 @@
 <main id="main" tabindex="-1" class="page outline-none">
   <p id="status" class="status" role="status"></p>
 
-  <!-- Dashboard: both tables. The product table hides Keterangan (hideInTable in the script); the category table shows it. -->
-  <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" class="space-y-3">
+  <!-- Daftar produk dan daftar kategori. Tabel produk menyembunyikan Keterangan (hideInTable). -->
+  <section id="panel-daftar-produk" role="tabpanel" aria-labelledby="tab-daftar-produk">
     <div class="card">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="produk-list-title" tabindex="-1" class="text-base font-bold">Produk <span id="count-produk" class="font-normal muted"></span></h2>
@@ -316,7 +317,9 @@
       </div>
       <table id="table-produk" aria-labelledby="produk-list-title"></table>
     </div>
+  </section>
 
+  <section id="panel-daftar-kategori" role="tabpanel" aria-labelledby="tab-daftar-kategori" hidden>
     <div class="card">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="kategori-list-title" tabindex="-1" class="text-base font-bold">Kategori <span id="count-kategori" class="font-normal muted"></span></h2>
@@ -608,7 +611,7 @@ function enterApp(data) {
     buildTable('produk');
     buildTable('kategori');
   }
-  showTab('dashboard');
+  showTab('daftar-produk');
   applyData(data);
   if (hasDataTables()) announce('');
   else announce(TABLES_UNAVAILABLE, 'error');
@@ -739,7 +742,7 @@ function buildForm(entityKey) {
     const goBack = state.backToDashboard[entityKey];
     resetForm(entityKey, { keepSticky: false });
     announce('Perubahan dibatalkan.', 'info');
-    if (goBack) showTab('dashboard');
+    if (goBack) showTab(`daftar-${entityKey}`);
   });
   forms[entityKey] = form;
 }
@@ -915,7 +918,7 @@ async function handleSubmit(entityKey, event) {
     resetForm(entityKey, { keepSticky: !wasEditing });
     announce(`${capitalize(entity.noun)} "${payload[entity.nameKey].toUpperCase()}" ${wasEditing ? 'diperbarui' : 'disimpan'}.`);
     if (goBack) {
-      showTab('dashboard');
+      showTab(`daftar-${entityKey}`);
       byId(`${entityKey}-list-title`).focus();
     } else {
       form.elements[entity.nameKey].focus();
