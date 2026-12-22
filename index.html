@@ -13,7 +13,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Input Produk dan Kategori</title>
+<title>Toko Kitab An-Nawawi</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.11/js/jquery.dataTables.min.js"></script>
@@ -21,26 +21,29 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
 
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+
 <style type="text/tailwindcss">
   @layer base {
     /* Design tokens: ubah warna tema cukup di sini. */
     :root {
       color-scheme: light dark;
-      --bg: #f1f4f9; --surface: #ffffff; --surface-2: #f8fafc; --input-bg: #ffffff; --hover: #f1f5f9;
-      --border: #e2e8f0; --border-strong: #8091a7; --text: #0f172a; --text-muted: #475569;
-      --accent: #4f46e5; --accent-hover: #4338ca; --on-accent: #ffffff;
+      --bg: #edf3f0; --surface: #ffffff; --surface-2: #f3f8f5; --input-bg: #ffffff; --hover: #eaf3ee;
+      --border: #d3e0d9; --border-strong: #6f8579; --text: #12241c; --text-muted: #46594f;
+      --accent: #0f6b4f; --accent-hover: #0b543e; --on-accent: #ffffff;
       --danger: #b91c1c; --danger-border: #e3a3a3; --danger-soft: #fef2f2;
-      --side-bg: #111c33; --side-text: #b8c4d9; --side-hover: rgb(255 255 255 / 0.07);
-      --side-active: rgb(255 255 255 / 0.12); --side-accent: #818cf8;
-      --shadow: 0 1px 3px rgb(15 23 42 / 0.1), 0 1px 2px rgb(15 23 42 / 0.06);
+      --side-bg: #0d3b2c; --side-text: #c3ddd0; --side-hover: rgb(255 255 255 / 0.08);
+      --side-active: rgb(255 255 255 / 0.14); --side-accent: #f0c435;
+      --shadow: none;
+      accent-color: var(--accent);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0b1220; --surface: #111a2b; --surface-2: #162033; --input-bg: #0d1626; --hover: #1a2538;
-        --border: #25324a; --border-strong: #6b7c95; --text: #e5eaf2; --text-muted: #a3b0c4;
-        --accent: #a5b4fc; --accent-hover: #c7d2fe; --on-accent: #1e1b4b;
+        --bg: #0c1411; --surface: #131f1a; --surface-2: #192822; --input-bg: #0f1a15; --hover: #1e3029;
+        --border: #2a3f36; --border-strong: #6f8c7e; --text: #e6efe9; --text-muted: #a6bdb1;
+        --accent: #6fd3a8; --accent-hover: #93e0bf; --on-accent: #06251a;
         --danger: #fca5a5; --danger-border: #7f3a3f; --danger-soft: #2a1519;
-        --side-bg: #080e1c; --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+        --side-bg: #08271d;
       }
     }
     /* Display utilities (flex, inline-flex) would otherwise override the [hidden] attribute. */
@@ -50,12 +53,18 @@
   }
 
   @layer components {
-    .app-body { background: var(--bg); color: var(--text); }
+    .app-body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+    .app-body h1, .app-body h2, .brand { font-family: Amiri, Georgia, serif; font-weight: 700; letter-spacing: 0; }
+    .app-body h2 { font-size: 1.375rem; line-height: 1.6; }
+    body:has(#gate:not([hidden])) { background: var(--side-bg); }
+    #gate .card { border: 6px double #c99a12; border-radius: 0.25rem; padding: 2rem 1.5rem; text-align: center; }
+    #gate h1 { font-size: 1.75rem; line-height: 1.4; }
+    #gate .field { text-align: left; }
 
     /* Admin layout: fixed sidebar from 1024px; below that the sidebar is a sticky top strip with a horizontal menu. */
     .sidebar { position: sticky; top: 0; z-index: 30; background: var(--side-bg); color: var(--side-text); }
     .brand { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 1rem 0.25rem; font-weight: 600; color: #fff; }
-    .brand i { display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; background: var(--side-accent); color: #111c33; font-size: 0.875rem; }
+    .brand i { display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; background: var(--side-accent); color: #0d3b2c; font-size: 0.875rem; }
     .nav { display: flex; gap: 0.25rem; overflow-x: auto; padding: 0.5rem 0.75rem 0.75rem; }
     .tab {
       display: flex; flex: none; align-items: center; gap: 0.75rem; white-space: nowrap; border-radius: 0.375rem;
@@ -69,12 +78,12 @@
     .content { min-width: 0; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-      border-bottom: 1px solid var(--border); background: var(--surface); padding: 0.75rem 1rem;
+      border-bottom: 3px solid var(--side-accent); background: var(--surface); padding: 0.75rem 1rem;
     }
     .topbar-tools { display: flex; align-items: center; gap: 0.75rem 1rem; }
     .clock { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .clock time { font-weight: 600; color: var(--text); }
-    .page-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+    .page-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
     .page { width: 100%; max-width: 90rem; padding: 1rem; }
     @media (min-width: 640px) { .topbar { padding-inline: 1.5rem; } .page { padding: 1.5rem; } }
     @media (min-width: 1024px) {
@@ -93,8 +102,8 @@
     /* Raised, uppercase buttons in the Material style; small table buttons stay normal case. */
     .btn {
       display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: 0.5rem;
-      border: 1px solid var(--border-strong); border-radius: 0.25rem; background: var(--surface);
-      padding: 0.375rem 1rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+      border: 1px solid var(--border-strong); border-radius: 0.5rem; background: var(--surface);
+      padding: 0.375rem 1rem; font-size: 0.8125rem; font-weight: 600; 
       color: var(--text); cursor: pointer; box-shadow: var(--shadow); transition: background-color 0.15s, border-color 0.15s;
     }
     .btn:hover:not(:disabled) { background: var(--hover); }
@@ -208,7 +217,7 @@
     table.dataTable th {
       border-bottom: 1px solid var(--border); background: var(--surface-2); padding: 0.625rem 0.75rem;
       text-align: left; vertical-align: bottom; font-size: 0.75rem; font-weight: 600;
-      letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);
+      color: var(--text-muted);
     }
     table.dataTable td { border-bottom: 1px solid var(--border); padding: 0.625rem 0.75rem; vertical-align: top; }
     table.dataTable tbody tr:last-child td { border-bottom-width: 0; }
@@ -260,8 +269,8 @@
 <!-- PIN gate: the data functions on the server refuse every call without the right PIN. -->
 <section id="gate" class="mx-auto w-full max-w-sm p-3 pt-10" aria-labelledby="gate-title">
   <form id="gate-form" class="card" novalidate>
-    <h1 id="gate-title" class="mb-1 text-base font-bold">Input Produk dan Kategori</h1>
-    <p class="muted mb-3 text-sm">Masukkan PIN untuk membuka aplikasi.</p>
+    <h1 id="gate-title" class="mb-1 font-bold">Toko Kitab An-Nawawi</h1>
+    <p class="muted mb-3 text-sm">Masukkan PIN untuk mengelola barang.</p>
     <div class="field">
       <label for="gate-pin" class="float-label">PIN</label>
       <input id="gate-pin" class="input" placeholder=" " type="password" autocomplete="current-password" aria-describedby="gate-error" required>
@@ -275,20 +284,20 @@
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900">Lewati ke konten utama</a>
 
 <aside class="sidebar">
-  <div class="brand"><i class="fa-solid fa-book" aria-hidden="true"></i><span>Panel Admin</span></div>
+  <div class="brand"><i class="fa-solid fa-book" aria-hidden="true"></i><span>Toko An-Nawawi</span></div>
   <nav aria-label="Navigasi utama">
     <div role="tablist" aria-label="Menu utama" aria-orientation="vertical" class="nav">
-      <button type="button" role="tab" class="tab" id="tab-dashboard" data-tab="dashboard" aria-controls="panel-dashboard" aria-selected="true"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span>Dashboard</span></button>
-      <button type="button" role="tab" class="tab" id="tab-produk" data-tab="produk" aria-controls="panel-produk" aria-selected="false" tabindex="-1"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Input Produk</span></button>
-      <button type="button" role="tab" class="tab" id="tab-kategori" data-tab="kategori" aria-controls="panel-kategori" aria-selected="false" tabindex="-1"><i class="fa-solid fa-tags" aria-hidden="true"></i><span>Input Kategori</span></button>
-      <button type="button" role="tab" class="tab" id="tab-ekspor" data-tab="ekspor" aria-controls="panel-ekspor" aria-selected="false" tabindex="-1"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>Ekspor CSV</span></button>
+      <button type="button" role="tab" class="tab" id="tab-dashboard" data-tab="dashboard" aria-controls="panel-dashboard" aria-selected="true"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span>Daftar barang</span></button>
+      <button type="button" role="tab" class="tab" id="tab-produk" data-tab="produk" aria-controls="panel-produk" aria-selected="false" tabindex="-1"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Tambah produk</span></button>
+      <button type="button" role="tab" class="tab" id="tab-kategori" data-tab="kategori" aria-controls="panel-kategori" aria-selected="false" tabindex="-1"><i class="fa-solid fa-tags" aria-hidden="true"></i><span>Tambah kategori</span></button>
+      <button type="button" role="tab" class="tab" id="tab-ekspor" data-tab="ekspor" aria-controls="panel-ekspor" aria-selected="false" tabindex="-1"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>Unduh CSV</span></button>
     </div>
   </nav>
 </aside>
 
 <div class="content">
 <header class="topbar">
-  <h1 class="page-title">Input Produk dan Kategori</h1>
+  <h1 class="page-title">Produk dan kategori</h1>
   <div class="topbar-tools">
     <p class="clock"><i class="fa-solid fa-clock" aria-hidden="true"></i><span id="clock-date" class="hidden sm:inline"></span><time id="clock-time"></time></p>
     <button type="button" class="btn btn-sm" id="logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Keluar</span></button>
@@ -352,9 +361,9 @@
 
   <section id="panel-ekspor" role="tabpanel" aria-labelledby="tab-ekspor" hidden>
     <div class="card">
-      <h2 class="mb-1 text-base font-bold">Ekspor CSV</h2>
+      <h2 class="mb-1 text-base font-bold">Unduh CSV</h2>
       <p class="mb-3 text-sm">
-        File template-kategori.csv dan template-produk.csv, digunakan untuk database Aplikasi An-Nawawi Toko Kitab.
+        Unduh data sebagai CSV, lalu impor ke aplikasi Toko Kitab An-Nawawi.
       </p>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" data-export="kategori">Unduh kategori</button>
@@ -951,7 +960,7 @@ function askConfirm(message) {
 async function removeRecord(entityKey, record) {
   const entity = ENTITIES[entityKey];
   const label = record[entity.nameKey];
-  const confirmed = await askConfirm(`Hapus ${entity.noun} "${label}"? Data ini tidak bisa dikembalikan dari aplikasi.`);
+  const confirmed = await askConfirm(`Hapus ${entity.noun} "${label}"? Data yang sudah dihapus tidak bisa dikembalikan.`);
   if (!confirmed) return;
 
   try {
