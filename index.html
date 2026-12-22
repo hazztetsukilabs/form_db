@@ -3,402 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<meta name="color-scheme" content="light dark">
-<title>Produk dan Kategori · Toko Kitab An-Nawawi</title>
+<title>Input Produk</title>
 <style>
-  :root {
-    --bg: #f4f6fa; --card: #ffffff; --ink: #1c2433; --muted: #5d6779; --line: #dde2ea;
-    --accent: #1f5fbf; --accent-ink: #ffffff; --ok: #1d7a46; --ok-bg: #e5f4ea;
-    --busy: #8a4b00; --busy-bg: #fdf0dc; --book: #5b3db8; --book-bg: #efeafc;
-    --bad: #b3261e; --bad-bg: #fde8e6; --radius: 10px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #12161d; --card: #1b212b; --ink: #e6e9ef; --muted: #9aa4b5; --line: #2c3442;
-      --accent: #6fa3ff; --accent-ink: #0d1420; --ok: #6fd39a; --ok-bg: #173226;
-      --busy: #ffc27a; --busy-bg: #3a2a14; --book: #b9a5ff; --book-bg: #2a2142;
-      --bad: #ff8a80; --bad-bg: #3d1c1a;
-    }
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
-  header { background: var(--accent); color: var(--accent-ink); padding: 14px 16px; }
-  header h1 { margin: 0; font-size: 1.15rem; }
-  header p { margin: 2px 0 0; font-size: .9rem; opacity: .9; }
-  main { max-width: 980px; margin: 0 auto; padding: 12px 12px 48px; }
-
-  /* Tabs */
-  .tablist { display: flex; overflow-x: auto; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; scrollbar-width: none; }
-  .tablist [role="tab"] {
-    flex: none; position: relative; background: none; border: 0; padding: 10px 14px; font: inherit;
-    color: var(--muted); cursor: pointer;
-  }
-  .tablist [role="tab"][aria-selected="true"] { color: var(--accent); }
-  .tablist [role="tab"][aria-selected="true"]::after {
-    content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--accent);
-  }
-  .tablist [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
-  h2 { font-size: 1.05rem; margin: 0 0 10px; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-  .muted { color: var(--muted); font-size: .9rem; }
-
-  /* Form */
-  form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field.full { grid-column: 1 / -1; }
-  label, legend { font-weight: 600; font-size: .92rem; }
-  input, select, textarea {
-    font: inherit; font-size: 16px; color: var(--ink); background: var(--card);
-    border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%;
-  }
-  textarea { min-height: 80px; resize: vertical; }
-  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  :is(input, select, textarea):user-invalid { border-color: var(--bad); }
-  .error-msg { display: none; color: var(--bad); font-size: .85rem; }
-  .field:has(:user-invalid) .error-msg { display: block; }
-  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0; }
-  fieldset label { font-weight: 400; margin-right: 16px; display: inline-flex; gap: 6px; align-items: center; }
-  fieldset input { width: auto; }
-  .req::after { content: " *"; color: var(--bad); }
-
-  button.btn {
-    font: inherit; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
-    padding: 9px 16px; border-radius: 8px; cursor: pointer;
-  }
-  button.btn.ghost { background: transparent; color: var(--accent); }
-  button.btn.small { padding: 4px 10px; font-size: .85rem; }
-  button.btn:disabled { opacity: .55; cursor: progress; }
-  button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-
-  /* Ketersediaan */
-  .seg { display: inline-flex; border: 1px solid var(--accent); border-radius: 8px; overflow: hidden; }
-  .seg button { font: inherit; border: 0; background: transparent; color: var(--accent); padding: 8px 14px; cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-  .daytitle { font-weight: 700; margin: 4px 0 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; }
-  th { background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
-  td.jam { white-space: nowrap; width: 1%; }
-  td.jam small { display: block; color: var(--muted); }
-  tr.istirahat td { text-align: center; color: var(--muted); font-style: italic; background: color-mix(in srgb, var(--line) 35%, var(--card)); }
-  .slot { border-radius: 6px; padding: 6px 8px; }
-  .slot.free { background: var(--ok-bg); color: var(--ok); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .slot.busy { background: var(--busy-bg); color: var(--busy); }
-  .slot.book { background: var(--book-bg); color: var(--book); }
-  .slot b { color: var(--ink); }
-  .tag { display: inline-block; font-size: .75rem; border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; margin-top: 3px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: .85rem; }
-  .legend span { padding: 2px 8px; border-radius: 6px; }
-  .wk td { text-align: center; padding: 4px; }
-  .chip { display: inline-block; min-width: 2.6em; border-radius: 5px; padding: 1px 4px; margin: 1px; font-size: .78rem; font-weight: 600; }
-  .chip.free { background: var(--ok-bg); color: var(--ok); }
-  .chip.busy { background: var(--busy-bg); color: var(--busy); }
-  .chip.book { background: var(--book-bg); color: var(--book); }
-  .scroll { overflow-x: auto; }
-  @media (max-width: 560px) {
-    main { padding-inline: 8px; }
-    .card { padding: 10px; }
-    th, td { padding: 4px; font-size: .85rem; }
-    .slot { padding: 4px 6px; }
-    .slot.free { flex-direction: column; align-items: flex-start; }
-    .slot .tag { font-size: .7rem; }
-  }
-
-  .notice { padding: 10px 12px; border-radius: 8px; background: var(--busy-bg); color: var(--busy); margin-bottom: 12px; }
-  #toast {
-    position: fixed; left: 50%; bottom: 16px; translate: -50% 0; max-width: min(92vw, 520px);
-    padding: 10px 16px; border-radius: 8px; background: var(--ink); color: var(--bg);
-    box-shadow: 0 6px 20px rgb(0 0 0 / .25); opacity: 0; pointer-events: none; transition: opacity .2s;
-  }
-  #toast.show { opacity: 1; }
-  #toast.err { background: var(--bad); color: #fff; }
-  .visually-hidden:where(:not(:focus-within, :active)) {
-    position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
-    width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important;
-    border: 0 !important; white-space: nowrap !important;
-  }
-  details summary { cursor: pointer; font-weight: 600; }
-  .print-only { display: none; }
-
-  @media print {
-    header, .tablist, .no-print, #toast { display: none !important; }
-    body { background: #fff; color: #000; font-size: 11pt; }
-    main { max-width: none; padding: 0; }
-    .card { border: 0; padding: 0; }
-    [role="tabpanel"]:not(#panel-riwayat) { display: none !important; }
-    #panel-riwayat { display: block !important; }
-    .print-only { display: block; text-align: center; margin-bottom: 10px; }
-    th, td { border-color: #000; }
-    th { background: #eee; }
-  }
+  :root { color-scheme: light dark; --aksen: #146c43; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 30rem; margin: 0 auto; padding: 1rem; }
+  label { display: block; margin-top: .75rem; font-weight: 600; }
+  input, select, textarea, button { box-sizing: border-box; width: 100%; font: inherit; padding: .6rem; margin-top: .25rem; }
+  button { margin-top: 1rem; background: var(--aksen); color: #fff; border: 0; border-radius: .4rem; }
+  button:disabled { opacity: .6; }
+  [hidden] { display: none; }
 </style>
 </head>
 <body>
-<header><h1>Input Produk dan Kategori</h1><p>Toko Kitab An-Nawawi</p></header>
-<main>
-  <div id="setup-notice" class="notice" hidden>Isi <code>API_URL</code> di bagian atas skrip <code>index.html</code>.</div>
+<h1>Input Produk</h1>
 
-  <form id="f-login" class="card">
-    <div class="field"><label for="pin">PIN</label><input id="pin" type="password" autocomplete="current-password" required></div>
-    <p><button class="btn">Masuk</button></p>
-  </form>
+<form id="masuk">
+  <label for="sandi">Kata sandi petugas</label>
+  <input id="sandi" type="password" autocomplete="current-password" required>
+  <button>Masuk</button>
+</form>
 
-  <div id="app" hidden>
-    <div class="tablist" role="tablist" aria-label="Menu aplikasi">
-      <button type="button" role="tab" id="tab-data" aria-selected="true">Dashboard</button>
-      <button type="button" role="tab" id="tab-produk" aria-selected="false" tabindex="-1">Input Produk</button>
-      <button type="button" role="tab" id="tab-kategori" aria-selected="false" tabindex="-1">Input Kategori</button>
-      <button type="button" role="tab" id="tab-ekspor" aria-selected="false" tabindex="-1">Ekspor CSV</button>
-    </div>
-    <section role="tabpanel" id="panel-data" aria-labelledby="tab-data">
-      <div class="card"><div class="field"><label for="cari">Cari</label><input type="search" id="cari"></div></div>
-      <div class="card"><h2>Produk <span class="muted" id="n-produk"></span></h2><div class="scroll" id="t-produk"></div></div>
-      <div class="card"><h2>Kategori <span class="muted" id="n-kategori"></span></h2><div class="scroll" id="t-kategori"></div></div>
-    </section>
-    <section role="tabpanel" id="panel-produk" aria-labelledby="tab-produk" hidden><form id="f-produk" class="card"></form></section>
-    <section role="tabpanel" id="panel-kategori" aria-labelledby="tab-kategori" hidden><form id="f-kategori" class="card"></form></section>
-    <section role="tabpanel" id="panel-ekspor" aria-labelledby="tab-ekspor" hidden>
-      <div class="card row">
-        <button type="button" class="btn" data-export="kategori">Unduh kategori</button>
-        <button type="button" class="btn" data-export="produk">Unduh produk</button>
-      </div>
-    </section>
-    <button type="button" class="btn ghost" id="keluar">Keluar</button>
-  </div>
-</main>
-<div id="toast" role="status" aria-live="polite"></div>
+<form id="produk" hidden>
+  <label for="kategori">Kategori</label>
+  <select id="kategori" name="kategori" required></select>
+  <label for="nama">Nama produk</label>
+  <input id="nama" name="nama" maxlength="120" required>
+  <label for="merek">Merek, penerbit, warna, atau ukuran</label>
+  <input id="merek" name="merek" maxlength="80">
+  <label for="satuan">Satuan</label>
+  <input id="satuan" name="satuan" value="pcs" maxlength="20" required>
+  <label for="hargaBeli">Harga beli per satuan (Rp)</label>
+  <input id="hargaBeli" name="hargaBeli" type="number" inputmode="numeric" min="0" step="1" required>
+  <label for="hargaJual">Harga jual (Rp)</label>
+  <input id="hargaJual" name="hargaJual" type="number" inputmode="numeric" min="0" step="1" required>
+  <label for="stok">Jumlah stok</label>
+  <input id="stok" name="stok" type="number" inputmode="numeric" min="0" step="1" required>
+  <label for="jenis">Jenis</label>
+  <select id="jenis" name="jenis"><option>Beli putus</option><option>Titipan</option></select>
+  <label for="pemasok">Pemasok</label>
+  <input id="pemasok" name="pemasok" maxlength="80">
+  <label for="keterangan">Keterangan</label>
+  <textarea id="keterangan" name="keterangan" maxlength="300"></textarea>
+  <button>Simpan</button>
+</form>
+
+<p id="status" role="status"></p>
 
 <script>
-/* ============ PENGATURAN ============ */
-// Tempel URL Web App dari Apps Script (berakhiran /exec) di sini. JANGAN tulis PIN.
-const API_URL = 'https://script.google.com/macros/s/AKfycbxOoI4dnry933pbBnCGj_o-6eaVaiAZh05SeupXMyBC84jVnotMD31TtgvNnrppqpZx/exec';
-/* ==================================== */
+// Ganti dengan URL Web App dari Apps Script (berakhiran /exec)
+const API_URL = 'https://script.google.com/macros/s/AKfycbwdEAypJ77cKE6ToaIiDPAVUVSaOwd6lMl1OMCoUEdugUM5uAK74X9x8nTw57zib4QC/exec';
 
-const SATUAN = ['pcs','eksemplar','buah','lembar','batang','botol','set','pak','lusin','kodi','rim','dus','karton','kotak','ikat','bal','rol','kg','gram','liter','meter'];
-const JENIS = ['Beli putus', 'Titipan'];
-const FIELDS = {
-  produk: [
-    { k: 'kategori', l: 'Kategori', type: 'select', req: true },
-    { k: 'nama', l: 'Nama produk', req: true },
-    { k: 'merek', l: 'Merek / penerbit' },
-    { k: 'satuan', l: 'Satuan', type: 'select', req: true },
-    { k: 'hargaJual', l: 'Harga jual (Rp)', num: true, req: true },
-    { k: 'stok', l: 'Stok', num: true, req: true },
-    { k: 'hargaBeli', l: 'Harga beli (Rp)', num: true, req: true },
-    { k: 'jenis', l: 'Jenis', type: 'select', req: true },
-    { k: 'pemasok', l: 'Pemasok' },
-    { k: 'keterangan', l: 'Keterangan', type: 'textarea', max: 500, hide: true }
-  ],
-  kategori: [
-    { k: 'nama', l: 'Nama kategori', req: true },
-    { k: 'awalan', l: 'Awalan kode', req: true, max: 10, pattern: '[A-Za-z0-9]+' },
-    { k: 'keterangan', l: 'Keterangan', type: 'textarea', max: 500 }
-  ]
-};
-const KEEP = ['kategori', 'satuan', 'jenis', 'pemasok']; // tetap terisi setelah simpan produk baru
-const AUTH = {
-  AUTH_FAILED: 'PIN salah.',
-  AUTH_LOCKED: 'Terlalu banyak percobaan salah. Coba lagi sekitar 10 menit lagi.',
-  AUTH_NOT_CONFIGURED: 'APP_PIN belum diatur di Properti skrip.'
-};
+const el = id => document.getElementById(id);
+let sandi = '';
 
-const $ = (s) => document.querySelector(s);
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
-const rupiah = new Intl.NumberFormat('id-ID');
-let pin = '';
-let data = { kategori: [], produk: [] };
+async function panggil(aksi, data) {
+  // text/plain menghindari preflight CORS, yang tidak dilayani Apps Script
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ aksi, sandi, data })
+  });
+  if (!res.ok) throw new Error('Server menjawab ' + res.status);
+  const hasil = await res.json();
+  if (!hasil.ok) throw new Error(hasil.pesan);
+  return hasil;
+}
 
-async function api(fn, arg) {
-  let reply;
+async function kirim(form, kerja) {
+  const tombol = form.querySelector('button');
+  tombol.disabled = true;
+  el('status').textContent = 'Memproses...';
   try {
-    // Tanpa header Content-Type agar tidak memicu preflight CORS.
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args: [pin, arg] }), signal: AbortSignal.timeout(60000) });
-    reply = await res.json();
-  } catch {
-    throw new Error('Server tidak bisa dihubungi. Sebelum menyimpan ulang, masuk lagi dan cek Dashboard.');
-  }
-  if (!reply.ok) throw Object.assign(new Error(AUTH[reply.error] || reply.error), { auth: reply.error in AUTH });
-  return reply.result;
-}
-
-let toastTimer;
-function toast(msg, isErr = false) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.toggle('err', isErr);
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), isErr ? 7000 : 4000);
-}
-
-/* Menjalankan satu aksi: tombol dimatikan selama proses, error ditampilkan. */
-async function run(button, action) {
-  button.disabled = true;
-  try { await action(); }
-  catch (err) {
-    if (err.auth && pin) logout();
-    toast(err.message, true);
-  } finally { button.disabled = false; }
-}
-
-const tabs = [...document.querySelectorAll('[role="tab"]')];
-function selectTab(tab) {
-  for (const t of tabs) {
-    const on = t === tab;
-    t.setAttribute('aria-selected', on);
-    t.tabIndex = on ? 0 : -1;
-    $('#' + t.id.replace('tab-', 'panel-')).hidden = !on;
+    await kerja();
+  } catch (err) {
+    el('status').textContent = err instanceof TypeError
+      ? 'Koneksi gagal. Cek sheet sebelum mengirim ulang.'
+      : err.message;
+  } finally {
+    tombol.disabled = false;
   }
 }
-tabs.forEach((t, i) => {
-  t.addEventListener('click', () => selectTab(t));
-  t.addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    const next = tabs[(i + step + tabs.length) % tabs.length];
-    selectTab(next);
-    next.focus();
-  });
-});
 
-function buildForm(type) {
-  const form = $('#f-' + type);
-  const grid = el('div', { className: 'grid' });
-  for (const f of FIELDS[type]) {
-    const id = `${type}-${f.k}`;
-    const tag = f.type === 'select' || f.type === 'textarea' ? f.type : 'input';
-    const input = el(tag, { id, name: f.k, required: !!f.req });
-    if (tag !== 'select') input.maxLength = f.max || (f.num ? 12 : 200);
-    if (f.num) { input.inputMode = 'numeric'; input.pattern = '[0-9]+'; input.title = 'Angka bulat tanpa titik'; }
-    if (f.pattern) { input.pattern = f.pattern; input.title = 'Huruf dan angka saja'; }
-    grid.append(el('div', { className: tag === 'textarea' ? 'field full' : 'field' },
-      el('label', { htmlFor: id, className: f.req ? 'req' : '', textContent: f.l }), input));
-  }
-  const cancel = el('button', { type: 'button', className: 'btn ghost', textContent: 'Batal ubah', hidden: true });
-  form.append(el('h2'), grid, el('p', { className: 'row' }, el('button', { className: 'btn', textContent: 'Simpan' }), cancel));
-  cancel.addEventListener('click', () => { setMode(type, ''); form.reset(); selectTab($('#tab-data')); });
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    run(e.submitter, async () => {
-      const id = form.dataset.id;
-      const values = Object.fromEntries(new FormData(form));
-      const result = await api('save' + cap(type), { ...values, id });
-      if (!result.ok) return toast(result.errors.map((x) => x.message).join(' '), true);
-      data = result.data;
-      form.reset();
-      if (!id && type === 'produk') KEEP.forEach((k) => form.elements[k].value = values[k]);
-      setMode(type, '');
-      render();
-      if (!id && type === 'produk') KEEP.forEach((k) => form.elements[k].value = values[k]);
-      else if (id) selectTab($('#tab-data'));
-      toast(id ? 'Perubahan disimpan.' : 'Data disimpan.');
-    });
-  });
-  setMode(type, '');
-}
-
-function setMode(type, id) {
-  const form = $('#f-' + type);
-  form.dataset.id = id;
-  form.querySelector('h2').textContent = `${id ? 'Ubah' : 'Tambah'} ${type}`;
-  form.querySelector('.ghost').hidden = !id;
-}
-
-function fillSelect(name, values) {
-  const select = $('#produk-' + name);
-  const current = select.value;
-  const list = [...new Set(values.filter(Boolean))];
-  select.replaceChildren(el('option', { value: '', textContent: 'Pilih…' }), ...list.map((v) => el('option', { value: v, textContent: v })));
-  select.value = list.includes(current) ? current : '';
-}
-
-function renderTable(type) {
-  const q = $('#cari').value.trim().toLowerCase();
-  const cols = FIELDS[type].filter((f) => !f.hide);
-  const rows = [...data[type]].reverse().filter((r) => !q || Object.values(r).join(' ').toLowerCase().includes(q));
-  $('#n-' + type).textContent = `(${rows.length})`;
-  const head = el('tr', {}, ...cols.map((f) => el('th', { textContent: f.l })), el('th', { textContent: 'Aksi' }));
-  const body = rows.map((r) => {
-    const edit = el('button', { type: 'button', className: 'btn small ghost', textContent: 'Ubah' });
-    const del = el('button', { type: 'button', className: 'btn small ghost', textContent: 'Hapus' });
-    edit.addEventListener('click', () => {
-      const form = $('#f-' + type);
-      FIELDS[type].forEach((f) => form.elements[f.k].value = r[f.k]);
-      setMode(type, r.id);
-      selectTab($('#tab-' + type));
-      form.elements.nama.focus();
-    });
-    del.addEventListener('click', () => {
-      if (!confirm(`Hapus "${r.nama}"? Data tidak bisa dikembalikan dari aplikasi.`)) return;
-      run(del, async () => {
-        const result = await api('delete' + cap(type), r.id);
-        if (!result.ok) return toast(result.errors[0].message, true);
-        data = result.data;
-        if ($('#f-' + type).dataset.id === r.id) { $('#f-' + type).reset(); setMode(type, ''); }
-        render();
-        toast('Data dihapus.');
-      });
-    });
-    return el('tr', {}, ...cols.map((f) => el('td', { textContent: f.num ? rupiah.format(r[f.k]) : r[f.k] })),
-      el('td', { className: 'jam' }, edit, ' ', del));
-  });
-  $('#t-' + type).replaceChildren(rows.length
-    ? el('table', {}, el('thead', {}, head), el('tbody', {}, ...body))
-    : el('p', { className: 'muted', textContent: 'Tidak ada data.' }));
-}
-
-function render() {
-  fillSelect('kategori', data.kategori.map((k) => k.nama).sort());
-  fillSelect('satuan', [...SATUAN, ...data.produk.map((p) => p.satuan)]);
-  fillSelect('jenis', [...JENIS, ...data.produk.map((p) => p.jenis)]);
-  renderTable('produk');
-  renderTable('kategori');
-}
-
-function logout() {
-  pin = '';
-  data = { kategori: [], produk: [] };
-  for (const type of ['produk', 'kategori']) { $('#f-' + type).reset(); setMode(type, ''); }
-  $('#cari').value = '';
-  render();
-  $('#app').hidden = true;
-  $('#f-login').hidden = false;
-}
-
-buildForm('produk');
-buildForm('kategori');
-$('#setup-notice').hidden = API_URL.startsWith('https://script.google.com/');
-$('#f-login').addEventListener('submit', (e) => {
+el('masuk').addEventListener('submit', e => {
   e.preventDefault();
-  run(e.submitter, async () => {
-    pin = $('#pin').value;
-    try { data = await api('getInitialData'); }
-    catch (err) { pin = ''; throw err; }
-    $('#pin').value = '';
-    render();
-    $('#f-login').hidden = true;
-    $('#app').hidden = false;
-    selectTab($('#tab-data'));
+  sandi = el('sandi').value;
+  kirim(e.target, async () => {
+    const { kategori } = await panggil('kategori');
+    el('kategori').replaceChildren(new Option('Pilih kategori', ''), ...kategori.map(k => new Option(k)));
+    el('masuk').hidden = true;
+    el('produk').hidden = false;
+    el('status').textContent = '';
   });
 });
-$('#cari').addEventListener('input', () => { renderTable('produk'); renderTable('kategori'); });
-$('#keluar').addEventListener('click', logout);
-document.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', () => run(b, async () => {
-  const file = await api('exportCsv', b.dataset.export);
-  const link = el('a', { href: URL.createObjectURL(new Blob([file.content], { type: 'text/csv;charset=utf-8' })), download: file.filename });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  toast(`${file.filename} diunduh (${file.count} baris).`);
-})));
+
+el('produk').addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+  if (Number(data.hargaJual) < Number(data.hargaBeli) &&
+      !confirm('Harga jual lebih rendah dari harga beli. Tetap simpan?')) return;
+  kirim(form, async () => {
+    const hasil = await panggil('simpan', data);
+    form.reset();
+    el('status').textContent = hasil.pesan;
+  });
+});
 </script>
 </body>
 </html>
