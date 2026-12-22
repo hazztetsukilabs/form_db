@@ -1,113 +1,1215 @@
-<!doctype html>
+<!DOCTYPE html>
+<!--
+  Client for the product & category form. Hosted on GitHub Pages; data goes through the Apps Script Web App (Code.gs).
+  Layout: sidebar menu (top strip on small screens) -> Dashboard (product + category tables), Input Produk, Input Kategori, Ekspor CSV.
+  Dependencies (loaded from CDN, internet required):
+    Tailwind CSS Play CDN 3.4.17, jQuery 3.7.1, DataTables 1.13.11 (its own stylesheet is not used; see <style>), Font Awesome Free 6.7.2 (icons), Select2 4.1.0-rc.0 (searchable selects; plain selects if it fails to load).
+  Security: record text is rendered with DOM APIs or DataTables' render.text(), never raw innerHTML.
+  The server (Code.gs) checks the PIN and validates everything again.
+  No browser storage is used; the PIN lives in memory only.
+-->
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Input Produk</title>
-<style>
-  :root { color-scheme: light dark; --aksen: #146c43; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 30rem; margin: 0 auto; padding: 1rem; }
-  label { display: block; margin-top: .75rem; font-weight: 600; }
-  input, select, textarea, button { box-sizing: border-box; width: 100%; font: inherit; padding: .6rem; margin-top: .25rem; }
-  button { margin-top: 1rem; background: var(--aksen); color: #fff; border: 0; border-radius: .4rem; }
-  button:disabled { opacity: .6; }
-  [hidden] { display: none; }
+<meta name="color-scheme" content="light dark">
+<title>Input Produk dan Kategori</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.11/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+
+<style type="text/tailwindcss">
+  @layer base {
+    /* Design tokens: ubah warna tema cukup di sini. */
+    :root {
+      color-scheme: light dark;
+      --bg: #f1f4f9; --surface: #ffffff; --surface-2: #f8fafc; --input-bg: #ffffff; --hover: #f1f5f9;
+      --border: #e2e8f0; --border-strong: #8091a7; --text: #0f172a; --text-muted: #475569;
+      --accent: #4f46e5; --accent-hover: #4338ca; --on-accent: #ffffff;
+      --danger: #b91c1c; --danger-border: #e3a3a3; --danger-soft: #fef2f2;
+      --side-bg: #111c33; --side-text: #b8c4d9; --side-hover: rgb(255 255 255 / 0.07);
+      --side-active: rgb(255 255 255 / 0.12); --side-accent: #818cf8;
+      --shadow: 0 1px 3px rgb(15 23 42 / 0.1), 0 1px 2px rgb(15 23 42 / 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220; --surface: #111a2b; --surface-2: #162033; --input-bg: #0d1626; --hover: #1a2538;
+        --border: #25324a; --border-strong: #6b7c95; --text: #e5eaf2; --text-muted: #a3b0c4;
+        --accent: #a5b4fc; --accent-hover: #c7d2fe; --on-accent: #1e1b4b;
+        --danger: #fca5a5; --danger-border: #7f3a3f; --danger-soft: #2a1519;
+        --side-bg: #080e1c; --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+      }
+    }
+    /* Display utilities (flex, inline-flex) would otherwise override the [hidden] attribute. */
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; } }
+  }
+
+  @layer components {
+    .app-body { background: var(--bg); color: var(--text); }
+
+    /* Admin layout: fixed sidebar from 1024px; below that the sidebar is a sticky top strip with a horizontal menu. */
+    .sidebar { position: sticky; top: 0; z-index: 30; background: var(--side-bg); color: var(--side-text); }
+    .brand { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 1rem 0.25rem; font-weight: 600; color: #fff; }
+    .brand i { display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; background: var(--side-accent); color: #111c33; font-size: 0.875rem; }
+    .nav { display: flex; gap: 0.25rem; overflow-x: auto; padding: 0.5rem 0.75rem 0.75rem; }
+    .tab {
+      display: flex; flex: none; align-items: center; gap: 0.75rem; white-space: nowrap; border-radius: 0.375rem;
+      padding: 0.5rem 0.875rem; font-size: 0.875rem; font-weight: 500; color: var(--side-text);
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .tab i { flex: none; width: 1.25rem; text-align: center; }
+    .tab:hover { background: var(--side-hover); color: #fff; }
+    .tab[aria-selected="true"] { background: var(--side-active); color: #fff; box-shadow: inset 3px 0 0 var(--side-accent); }
+    .tab:focus-visible { outline-color: #fff; outline-offset: -2px; }
+    .content { min-width: 0; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border); background: var(--surface); padding: 0.75rem 1rem;
+    }
+    .topbar-tools { display: flex; align-items: center; gap: 0.75rem 1rem; }
+    .clock { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .clock time { font-weight: 600; color: var(--text); }
+    .page-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+    .page { width: 100%; max-width: 90rem; padding: 1rem; }
+    @media (min-width: 640px) { .topbar { padding-inline: 1.5rem; } .page { padding: 1.5rem; } }
+    @media (min-width: 1024px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; width: 15rem; overflow-y: auto; }
+      .brand { padding: 1.25rem 1.25rem 1rem; font-size: 1.0625rem; }
+      .nav { flex-direction: column; overflow: visible; padding: 0.5rem 0.75rem; }
+      .tab { width: 100%; }
+      .content { margin-left: 15rem; }
+      .topbar { position: sticky; top: 0; z-index: 20; }
+    }
+
+    .card { border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface); padding: 1rem; box-shadow: var(--shadow); }
+    @media (min-width: 640px) { .card { padding: 1.5rem; } }
+    .muted { color: var(--text-muted); }
+
+    /* Raised, uppercase buttons in the Material style; small table buttons stay normal case. */
+    .btn {
+      display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: 0.5rem;
+      border: 1px solid var(--border-strong); border-radius: 0.25rem; background: var(--surface);
+      padding: 0.375rem 1rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--text); cursor: pointer; box-shadow: var(--shadow); transition: background-color 0.15s, border-color 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn:disabled { cursor: not-allowed; opacity: 0.55; box-shadow: none; }
+    .btn-sm { min-height: 2rem; padding: 0.125rem 0.625rem; letter-spacing: 0; text-transform: none; box-shadow: none; }
+    .btn-primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+    .btn-primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .btn-danger { border-color: var(--danger-border); color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+
+    /* Material-style fields: underline input, label floats up on focus or when filled (needs placeholder=" " on text controls; selects always float). */
+    .form-grid { display: grid; gap: 1.25rem 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+    .field { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 0.25rem; }
+    .input {
+      min-height: 3.25rem; width: 100%; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0;
+      background: transparent; padding: 1.375rem 0 0.375rem; font-size: 1rem; color: var(--text);
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    select.input { background: var(--surface); }
+    textarea.input { resize: vertical; }
+    .input:focus-visible { outline: none; border-bottom-color: var(--accent); box-shadow: 0 1px 0 0 var(--accent); }
+    .float-label {
+      position: absolute; left: 0; top: 1.0625rem; font-size: 1rem; line-height: 1.5rem; color: var(--text-muted);
+      pointer-events: none; transform-origin: 0 0; transition: transform 0.15s ease, color 0.15s ease;
+    }
+    .field:has(.input:focus) > .float-label,
+    .field:has(.input:not(:placeholder-shown)) > .float-label { transform: translateY(-0.875rem) scale(0.75); }
+    .field:has(.input:focus) > .float-label { color: var(--accent); }
+    .field:has(.input[aria-invalid="true"]) > .float-label { color: var(--danger); }
+    .input[aria-invalid="true"] { border-bottom-color: var(--danger); box-shadow: 0 1px 0 0 var(--danger); }
+    .hint { font-size: 0.75rem; color: var(--text-muted); }
+    .field-error { font-size: 0.875rem; font-weight: 600; color: var(--danger); }
+
+    .form-error { @apply my-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-100; }
+    .notice { @apply mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100; }
+
+    .status { @apply mb-4 rounded-lg border px-3.5 py-2.5 text-sm; }
+    /* Empty status must collapse completely, border included. */
+    .status:empty { margin: 0; padding: 0; border-width: 0; }
+    .status-ok { @apply border-green-200 bg-green-50 text-green-900 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-100; }
+    .status-error { @apply border-red-200 bg-red-50 text-red-900 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-100; }
+    .status-info { @apply border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-100; }
+
+    dialog.confirm {
+      width: min(28rem, calc(100vw - 2rem)); border: 1px solid var(--border); border-radius: 0.75rem;
+      background: var(--surface); padding: 1.25rem; color: var(--text);
+      box-shadow: 0 20px 40px -12px rgb(15 23 42 / 0.35);
+    }
+    dialog.confirm::backdrop { background: rgb(15 23 42 / 0.5); }
+
+    /* ---- Select2: restyled to match the underline fields and the theme tokens ---- */
+    .field .select2-container { width: 100%; }
+    .field .select2-container--default .select2-selection--single {
+      display: flex; align-items: flex-end; height: auto; min-height: 3.25rem; border: 0;
+      border-bottom: 1px solid var(--border-strong); border-radius: 0; background: transparent; outline: none;
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    .field .select2-container--default .select2-selection--single .select2-selection__rendered {
+      width: 100%; padding: 1.375rem 1.75rem 0.375rem 0; font-size: 1rem; line-height: 1.5rem; color: var(--text);
+    }
+    .field .select2-container--default .select2-selection--single .select2-selection__placeholder { color: var(--text-muted); }
+    .field .select2-container--default .select2-selection--single .select2-selection__arrow { top: 0; right: 0; height: 100%; width: 1.5rem; }
+    .field .select2-container--default .select2-selection--single .select2-selection__arrow b { border-color: var(--text-muted) transparent transparent; }
+    .field .select2-container--default.select2-container--focus .select2-selection--single,
+    .field .select2-container--default.select2-container--open .select2-selection--single { border-bottom-color: var(--accent); box-shadow: 0 1px 0 0 var(--accent); }
+    .field .select2-container--default .select2-selection--single:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .field:has(.select2-container--focus) > .float-label,
+    .field:has(.select2-container--open) > .float-label { color: var(--accent); }
+    .field:has(select[aria-invalid="true"]) .select2-selection--single { border-bottom-color: var(--danger); box-shadow: 0 1px 0 0 var(--danger); }
+    .field:has(select[aria-invalid="true"]) > .float-label { color: var(--danger); }
+    body .select2-dropdown {
+      overflow: hidden; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface); color: var(--text);
+      box-shadow: 0 10px 25px -5px rgb(15 23 42 / 0.25);
+    }
+    body .select2-container--default .select2-search--dropdown { padding: 0.5rem; }
+    body .select2-container--default .select2-search--dropdown .select2-search__field {
+      border: 1px solid var(--border-strong); border-radius: 0.375rem; background: var(--input-bg); color: var(--text);
+      padding: 0.5rem 0.625rem; font-size: 1rem; outline: none;
+    }
+    body .select2-container--default .select2-search--dropdown .select2-search__field:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    body .select2-container--default .select2-results__option { padding: 0.5rem 0.75rem; font-size: 0.9375rem; color: var(--text); }
+    body .select2-container--default .select2-results__option--selected { background: var(--hover); }
+    body .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: var(--accent); color: var(--on-accent); }
+    body .select2-container--default .select2-results__message { color: var(--text-muted); }
+
+    /* ---- DataTables 1.13 markup, styled here instead of loading its stylesheet ---- */
+    .tbl-top, .tbl-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
+    .tbl-top { margin-bottom: 0.75rem; }
+    .tbl-bottom { margin-top: 0.75rem; }
+    .tbl-body { overflow-x: auto; border: 1px solid var(--border); border-radius: 0.5rem; }
+
+    .dataTables_length label, .dataTables_filter label {
+      display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; color: var(--text-muted);
+    }
+    .dataTables_length select, .dataTables_filter input {
+      min-height: 2.25rem; border: 1px solid var(--border-strong); border-radius: 0.5rem; background: var(--input-bg);
+      padding: 0.25rem 0.625rem; font-weight: 400; color: var(--text);
+    }
+    .dataTables_filter input:focus-visible { border-color: var(--accent); outline-offset: 0; }
+    .dataTables_info { color: var(--text-muted); }
+    .dataTables_paginate { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+    .paginate_button {
+      display: inline-block; min-width: 2.25rem; cursor: pointer; border: 1px solid transparent; border-radius: 0.5rem;
+      padding: 0.25rem 0.625rem; text-align: center; color: var(--text);
+    }
+    .paginate_button:hover { border-color: var(--border); background: var(--hover); }
+    .paginate_button.current, .paginate_button.current:hover { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+    .paginate_button.disabled, .paginate_button.disabled:hover { cursor: not-allowed; border-color: transparent; background: transparent; opacity: 0.45; }
+
+    table.dataTable { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    table.dataTable th {
+      border-bottom: 1px solid var(--border); background: var(--surface-2); padding: 0.625rem 0.75rem;
+      text-align: left; vertical-align: bottom; font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);
+    }
+    table.dataTable td { border-bottom: 1px solid var(--border); padding: 0.625rem 0.75rem; vertical-align: top; }
+    table.dataTable tbody tr:last-child td { border-bottom-width: 0; }
+    /* One variable per row, so the sticky action cell highlights together with its row. */
+    table.dataTable tbody tr { --row-bg: var(--surface); }
+    table.dataTable tbody tr:hover { --row-bg: var(--hover); }
+    table.dataTable tbody td { background: var(--row-bg); }
+    /* Action column shrinks to its buttons and stays visible while the table scrolls sideways. */
+    table.dataTable th:last-child, table.dataTable td:last-child:not(.dataTables_empty) {
+      position: sticky; right: 0; width: 1%; white-space: nowrap; box-shadow: inset 1px 0 0 var(--border);
+    }
+    /* "Fit" columns (unit, prices, stock, prefix) are only as wide as their values; headers wrap instead. */
+    table.dataTable th.col-fit, table.dataTable td.col-fit { width: 1%; }
+    table.dataTable td.col-fit { white-space: nowrap; }
+    table.dataTable th.col-nowrap { white-space: nowrap; }
+    /* Wide enough for a 7-digit price such as 9.999.999. */
+    table.dataTable th.col-money, table.dataTable td.col-money { min-width: 6rem; }
+    table.dataTable th.text-right, table.dataTable td.text-right { text-align: right; font-variant-numeric: tabular-nums; }
+    table.dataTable td.dataTables_empty { padding: 2rem 0.75rem; text-align: center; color: var(--text-muted); }
+
+    /* Tablet and below: tighter cells so more columns fit without sideways scrolling. */
+    @media (max-width: 1023px) {
+      table.dataTable { font-size: 0.8125rem; }
+      table.dataTable th, table.dataTable td { padding-left: 0.5rem; padding-right: 0.5rem; }
+      table.dataTable th.col-money, table.dataTable td.col-money { min-width: 5.5rem; }
+    }
+    /* Touch screens: bigger tap targets for the table controls. */
+    @media (pointer: coarse) {
+      .btn-sm { min-height: 2.5rem; }
+      .paginate_button { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+      .dataTables_length select, .dataTables_filter input { min-height: 2.5rem; }
+    }
+
+    table.dataTable th.sorting, table.dataTable th.sorting_asc, table.dataTable th.sorting_desc { cursor: pointer; user-select: none; }
+    table.dataTable th.sorting::after { content: "↕"; content: "↕" / ""; margin-left: 0.25rem; opacity: 0.4; }
+    table.dataTable th.sorting_asc::after { content: "▲"; content: "▲" / ""; margin-left: 0.25rem; color: var(--accent); }
+    table.dataTable th.sorting_desc::after { content: "▼"; content: "▼" / ""; margin-left: 0.25rem; color: var(--accent); }
+
+    /* Table search and page-size controls follow the same underline style. */
+    .dataTables_length select, .dataTables_filter input { border-width: 0 0 1px; border-radius: 0; background: transparent; padding-inline: 0.25rem; }
+    .dataTables_length select { background: var(--surface); }
+    .dataTables_filter input:focus-visible { box-shadow: 0 1px 0 0 var(--accent); outline: none; }
+  }
 </style>
 </head>
-<body>
-<h1>Input Produk</h1>
 
-<form id="masuk">
-  <label for="sandi">Kata sandi petugas</label>
-  <input id="sandi" type="password" autocomplete="current-password" required>
-  <button>Masuk</button>
-</form>
+<body class="app-body antialiased">
 
-<form id="produk" hidden>
-  <label for="kategori">Kategori</label>
-  <select id="kategori" name="kategori" required></select>
-  <label for="nama">Nama produk</label>
-  <input id="nama" name="nama" maxlength="120" required>
-  <label for="merek">Merek, penerbit, warna, atau ukuran</label>
-  <input id="merek" name="merek" maxlength="80">
-  <label for="satuan">Satuan</label>
-  <input id="satuan" name="satuan" value="pcs" maxlength="20" required>
-  <label for="hargaBeli">Harga beli per satuan (Rp)</label>
-  <input id="hargaBeli" name="hargaBeli" type="number" inputmode="numeric" min="0" step="1" required>
-  <label for="hargaJual">Harga jual (Rp)</label>
-  <input id="hargaJual" name="hargaJual" type="number" inputmode="numeric" min="0" step="1" required>
-  <label for="stok">Jumlah stok</label>
-  <input id="stok" name="stok" type="number" inputmode="numeric" min="0" step="1" required>
-  <label for="jenis">Jenis</label>
-  <select id="jenis" name="jenis"><option>Beli putus</option><option>Titipan</option></select>
-  <label for="pemasok">Pemasok</label>
-  <input id="pemasok" name="pemasok" maxlength="80">
-  <label for="keterangan">Keterangan</label>
-  <textarea id="keterangan" name="keterangan" maxlength="300"></textarea>
-  <button>Simpan</button>
-</form>
+<!-- PIN gate: the data functions on the server refuse every call without the right PIN. -->
+<section id="gate" class="mx-auto w-full max-w-sm p-3 pt-10" aria-labelledby="gate-title">
+  <form id="gate-form" class="card" novalidate>
+    <h1 id="gate-title" class="mb-1 text-base font-bold">Input Produk dan Kategori</h1>
+    <p class="muted mb-3 text-sm">Masukkan PIN untuk membuka aplikasi.</p>
+    <div class="field">
+      <label for="gate-pin" class="float-label">PIN</label>
+      <input id="gate-pin" class="input" placeholder=" " type="password" autocomplete="current-password" aria-describedby="gate-error" required>
+      <p id="gate-error" class="field-error" role="alert" hidden></p>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3 w-full">Masuk</button>
+  </form>
+</section>
 
-<p id="status" role="status"></p>
+<div id="app" hidden>
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900">Lewati ke konten utama</a>
+
+<aside class="sidebar">
+  <div class="brand"><i class="fa-solid fa-book" aria-hidden="true"></i><span>Panel Admin</span></div>
+  <nav aria-label="Navigasi utama">
+    <div role="tablist" aria-label="Menu utama" aria-orientation="vertical" class="nav">
+      <button type="button" role="tab" class="tab" id="tab-dashboard" data-tab="dashboard" aria-controls="panel-dashboard" aria-selected="true"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span>Dashboard</span></button>
+      <button type="button" role="tab" class="tab" id="tab-produk" data-tab="produk" aria-controls="panel-produk" aria-selected="false" tabindex="-1"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i><span>Input Produk</span></button>
+      <button type="button" role="tab" class="tab" id="tab-kategori" data-tab="kategori" aria-controls="panel-kategori" aria-selected="false" tabindex="-1"><i class="fa-solid fa-tags" aria-hidden="true"></i><span>Input Kategori</span></button>
+      <button type="button" role="tab" class="tab" id="tab-ekspor" data-tab="ekspor" aria-controls="panel-ekspor" aria-selected="false" tabindex="-1"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>Ekspor CSV</span></button>
+    </div>
+  </nav>
+</aside>
+
+<div class="content">
+<header class="topbar">
+  <h1 class="page-title">Input Produk dan Kategori</h1>
+  <div class="topbar-tools">
+    <p class="clock"><i class="fa-solid fa-clock" aria-hidden="true"></i><span id="clock-date" class="hidden sm:inline"></span><time id="clock-time"></time></p>
+    <button type="button" class="btn btn-sm" id="logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Keluar</span></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1" class="page outline-none">
+  <p id="status" class="status" role="status"></p>
+
+  <!-- Dashboard: both tables. The product table hides Keterangan (hideInTable in the script); the category table shows it. -->
+  <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" class="space-y-3">
+    <div class="card">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="produk-list-title" tabindex="-1" class="text-base font-bold">Produk <span id="count-produk" class="font-normal muted"></span></h2>
+        <button type="button" class="btn btn-primary" data-add="produk">Tambah produk</button>
+      </div>
+      <table id="table-produk" aria-labelledby="produk-list-title"></table>
+    </div>
+
+    <div class="card">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="kategori-list-title" tabindex="-1" class="text-base font-bold">Kategori <span id="count-kategori" class="font-normal muted"></span></h2>
+        <button type="button" class="btn btn-primary" data-add="kategori">Tambah kategori</button>
+      </div>
+      <table id="table-kategori" aria-labelledby="kategori-list-title"></table>
+    </div>
+  </section>
+
+  <section id="panel-produk" role="tabpanel" aria-labelledby="tab-produk" hidden>
+    <div class="card">
+      <form id="form-produk" novalidate aria-labelledby="produk-form-title">
+        <h2 id="produk-form-title" class="mb-1 text-base font-bold">Tambah produk</h2>
+        <p class="muted mb-3 text-sm">Kolom bertanda * wajib diisi.</p>
+        <p id="produk-no-kategori" class="notice" hidden>
+          Belum ada kategori. <button type="button" class="font-semibold underline" data-add="kategori">Tambahkan kategori dulu</button>.
+        </p>
+        <div class="form-grid" data-fields></div>
+        <p class="form-error" role="alert" data-form-error hidden></p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">Simpan produk</button>
+          <button type="button" class="btn" data-cancel hidden>Batal ubah</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="panel-kategori" role="tabpanel" aria-labelledby="tab-kategori" hidden>
+    <div class="card">
+      <form id="form-kategori" novalidate aria-labelledby="kategori-form-title">
+        <h2 id="kategori-form-title" class="mb-1 text-base font-bold">Tambah kategori</h2>
+        <p class="muted mb-3 text-sm">Kolom bertanda * wajib diisi.</p>
+        <div class="form-grid" data-fields></div>
+        <p class="form-error" role="alert" data-form-error hidden></p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">Simpan kategori</button>
+          <button type="button" class="btn" data-cancel hidden>Batal ubah</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="panel-ekspor" role="tabpanel" aria-labelledby="tab-ekspor" hidden>
+    <div class="card">
+      <h2 class="mb-1 text-base font-bold">Ekspor CSV</h2>
+      <p class="mb-3 text-sm">
+        File template-kategori.csv dan template-produk.csv, digunakan untuk database Aplikasi An-Nawawi Toko Kitab.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" data-export="kategori">Unduh kategori</button>
+        <button type="button" class="btn btn-primary" data-export="produk">Unduh produk</button>
+      </div>
+      <p id="export-note" class="muted mt-2 text-sm"></p>
+    </div>
+  </section>
+</main>
+</div>
+</div>
+
+<dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title" class="mb-2 text-base font-bold">Hapus data?</h2>
+    <p id="confirm-message" class="mb-4 text-sm"></p>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="submit" value="cancel" id="confirm-cancel" class="btn">Batal</button>
+      <button type="submit" value="ok" class="btn btn-danger">Hapus</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
-// Ganti dengan URL Web App dari Apps Script (berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbwdEAypJ77cKE6ToaIiDPAVUVSaOwd6lMl1OMCoUEdugUM5uAK74X9x8nTw57zib4QC/exec';
+'use strict';
 
-const el = id => document.getElementById(id);
-let sandi = '';
+/* ------------------------------------------------------------------ *
+ * Configuration: one field list drives the form, the table columns, and the checks.
+ * Keys must match the record keys used by Code.gs.
+ * ------------------------------------------------------------------ */
 
-async function panggil(aksi, data) {
-  // text/plain menghindari preflight CORS, yang tidak dilayani Apps Script
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ aksi, sandi, data })
-  });
-  if (!res.ok) throw new Error('Server menjawab ' + res.status);
-  const hasil = await res.json();
-  if (!hasil.ok) throw new Error(hasil.pesan);
-  return hasil;
+// Options of the Satuan and Jenis selects. Values already saved on products are added, so older records can still be edited.
+// Satuan: pcs and eksemplar first (the usual units for books).
+const SEED_SATUAN = [
+  'pcs',
+  'eksemplar',
+  'buah',
+  'lembar',
+  'batang',
+  'botol',
+  'set',
+  'pak',
+  'lusin',
+  'kodi',
+  'rim',
+  'dus',
+  'karton',
+  'kotak',
+  'ikat',
+  'bal',
+  'rol',
+  'kg',
+  'gram',
+  'liter',
+  'meter',
+];
+const SEED_JENIS = ['Beli putus', 'Titipan'];
+
+const MAX_DIGITS = 12;
+const TABLES_UNAVAILABLE = 'Tabel tidak bisa ditampilkan: jQuery atau DataTables gagal dimuat. Periksa koneksi internet lalu muat ulang.';
+
+// label = form label; tableTitle = column header when it should be shorter than the label.
+const KATEGORI_FIELDS = [
+  // fitWidth: the column is as wide as the longest name over all rows, so it does not change from page to page.
+  { key: 'nama', label: 'Nama kategori', required: true, upper: true, maxLength: 200, columnClass: 'col-fit col-nowrap', fitWidth: true },
+  { key: 'awalan', label: 'Awalan kode', tableTitle: 'Kode', required: true, upper: true, maxLength: 10, columnClass: 'col-fit',
+    hint: 'Huruf dan angka saja, tanpa spasi.' },
+  { key: 'keterangan', label: 'Keterangan', type: 'textarea', wide: true, maxLength: 500 },
+];
+
+const PRODUK_FIELDS = [
+  { key: 'kategori', label: 'Kategori', type: 'select', placeholder: 'Pilih kategori', required: true },
+  { key: 'nama', label: 'Nama produk', required: true, upper: true, maxLength: 200 },
+  { key: 'merek', label: 'Merek / penerbit', tableTitle: 'Merek/Penerbit', maxLength: 200,
+    hint: 'Boleh juga warna atau ukuran.' },
+  { key: 'satuan', label: 'Satuan', type: 'select', placeholder: 'Pilih satuan', required: true, columnClass: 'col-fit' },
+  { key: 'hargaJual', label: 'Harga jual per satuan (Rp)', tableTitle: 'Harga jual', required: true, numeric: true, columnClass: 'col-fit col-money' },
+  { key: 'stok', label: 'Jumlah stok', required: true, numeric: true, columnClass: 'col-fit' },
+  { key: 'hargaBeli', label: 'Harga beli per satuan (Rp)', tableTitle: 'Harga beli', required: true, numeric: true, columnClass: 'col-fit col-money' },
+  { key: 'jenis', label: 'Jenis', type: 'select', placeholder: 'Pilih jenis', required: true },
+  { key: 'pemasok', label: 'Pemasok', maxLength: 200 },
+  { key: 'keterangan', label: 'Keterangan', type: 'textarea', wide: true, maxLength: 500, hideInTable: true },
+];
+
+const ENTITIES = {
+  produk: {
+    noun: 'produk',
+    fields: PRODUK_FIELDS,
+    saveFn: 'saveProduk',
+    deleteFn: 'deleteProduk',
+    nameKey: 'nama',
+    pageLength: 25,
+    defaultOrder: [], // newest first (see renderTable)
+    // Kept after saving a new product so consecutive entries are faster.
+    keepOnCreate: ['kategori', 'satuan', 'jenis', 'pemasok'],
+  },
+  kategori: {
+    noun: 'kategori',
+    fields: KATEGORI_FIELDS,
+    saveFn: 'saveKategori',
+    deleteFn: 'deleteKategori',
+    nameKey: 'nama',
+    pageLength: 10,
+    defaultOrder: [[1, 'asc']], // by Kode, A to Z
+    keepOnCreate: [],
+  },
+};
+
+/* ------------------------------------------------------------------ *
+ * State
+ * ------------------------------------------------------------------ */
+
+const state = {
+  pin: '', // held in memory only: browser storage is often blocked inside cross-site iframes
+  loaded: false,
+  kategori: [],
+  produk: [],
+  editing: { produk: null, kategori: null },
+  // True when an edit was started from a dashboard table, so saving or cancelling returns there.
+  backToDashboard: { produk: false, kategori: false },
+};
+
+const forms = {};
+const tables = {};
+const numberFormat = new Intl.NumberFormat('id-ID');
+
+/* ------------------------------------------------------------------ *
+ * Small helpers
+ * ------------------------------------------------------------------ */
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (value === false || value == null) continue;
+    node.setAttribute(name, value === true ? '' : String(value));
+  }
+  node.append(...children);
+  return node;
 }
 
-async function kirim(form, kerja) {
-  const tombol = form.querySelector('button');
-  tombol.disabled = true;
-  el('status').textContent = 'Memproses...';
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function escapeHtml(value) {
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value).replace(/[&<>"']/g, (char) => entities[char]);
+}
+
+function errorMessage(error) {
+  if (typeof error === 'string') return error;
+  return (error && error.message) || 'kesalahan tidak dikenal';
+}
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbwdEAypJ77cKE6ToaIiDPAVUVSaOwd6lMl1OMCoUEdugUM5uAK74X9x8nTw57zib4QC/exec';
+
+async function callServer(name, ...args) {
+  let result;
   try {
-    await kerja();
-  } catch (err) {
-    el('status').textContent = err instanceof TypeError
-      ? 'Koneksi gagal. Cek sheet sebelum mengirim ulang.'
-      : err.message;
+    // text/plain menghindari preflight CORS, yang tidak dilayani Apps Script.
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fungsi: name, pin: state.pin, args }),
+    });
+    result = await response.json();
+  } catch {
+    throw new Error('Koneksi ke server gagal. Muat ulang dan cek tabel sebelum mengirim ulang.');
+  }
+  if (!result.ok) throw new Error(result.pesan);
+  return result.data;
+}
+
+function announce(message, kind = 'ok') {
+  const status = byId('status');
+  status.textContent = message;
+  status.className = message ? `status status-${kind}` : 'status';
+}
+
+function reportFailure(action, error) {
+  const authText = authMessage(error);
+  if (authText) {
+    // A rejected PIN is normal flow, not a fault worth logging.
+    lockApp(authText);
+    return;
+  }
+  console.error(error);
+  announce(`Gagal ${action}: ${errorMessage(error)}`, 'error');
+}
+
+/* ------------------------------------------------------------------ *
+ * PIN gate
+ * ------------------------------------------------------------------ */
+
+// Codes thrown by authorize_() in Code.gs. They are matched with includes() because the runtime may add a prefix.
+const AUTH_MESSAGES = {
+  AUTH_FAILED: 'PIN salah.',
+  AUTH_LOCKED: 'Terlalu banyak percobaan salah. Coba lagi sekitar 10 menit lagi.',
+  AUTH_NOT_CONFIGURED: 'PIN belum diatur di server. Di editor Apps Script, buka Pengaturan project > Properti skrip, lalu tambahkan APP_PIN.',
+};
+
+function authMessage(error) {
+  const text = errorMessage(error);
+  const code = Object.keys(AUTH_MESSAGES).find((key) => text.includes(key));
+  return code ? AUTH_MESSAGES[code] : '';
+}
+
+function showGateError(message) {
+  const errorEl = byId('gate-error');
+  const input = byId('gate-pin');
+  errorEl.textContent = message;
+  errorEl.hidden = !message;
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+}
+
+/** Back to the PIN screen, dropping the PIN and the data held in the page. */
+function lockApp(message) {
+  state.pin = '';
+  applyData({ kategori: [], produk: [] });
+  state.loaded = false;
+  announce('');
+  byId('app').hidden = true;
+  byId('gate').hidden = false;
+  byId('gate-pin').value = '';
+  showGateError(message);
+  byId('gate-pin').focus();
+}
+
+function enterApp(data) {
+  byId('gate').hidden = true;
+  byId('gate-pin').value = '';
+  showGateError('');
+  byId('app').hidden = false;
+
+  // DataTables is built once the app is visible, not while it is hidden.
+  if (hasDataTables() && !tables.produk) {
+    buildTable('produk');
+    buildTable('kategori');
+  }
+  showTab('dashboard');
+  applyData(data);
+  if (hasDataTables()) announce('');
+  else announce(TABLES_UNAVAILABLE, 'error');
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  const pin = byId('gate-pin').value;
+  if (!pin) {
+    showGateError('Isi PIN dulu.');
+    byId('gate-pin').focus();
+    return;
+  }
+
+  const submit = byId('gate-form').querySelector('[type="submit"]');
+  submit.disabled = true;
+  showGateError('');
+  state.pin = pin;
+  try {
+    enterApp(await callServer('getInitialData'));
+  } catch (error) {
+    state.pin = '';
+    showGateError(authMessage(error) || `Gagal masuk: ${errorMessage(error)}`);
+    byId('gate-pin').focus();
   } finally {
-    tombol.disabled = false;
+    submit.disabled = false;
   }
 }
 
-el('masuk').addEventListener('submit', e => {
-  e.preventDefault();
-  sandi = el('sandi').value;
-  kirim(e.target, async () => {
-    const { kategori } = await panggil('kategori');
-    el('kategori').replaceChildren(new Option('Pilih kategori', ''), ...kategori.map(k => new Option(k)));
-    el('masuk').hidden = true;
-    el('produk').hidden = false;
-    el('status').textContent = '';
-  });
-});
+/* ------------------------------------------------------------------ *
+ * Tabs
+ * ------------------------------------------------------------------ */
 
-el('produk').addEventListener('submit', e => {
-  e.preventDefault();
-  const form = e.target;
-  const data = Object.fromEntries(new FormData(form));
-  if (Number(data.hargaJual) < Number(data.hargaBeli) &&
-      !confirm('Harga jual lebih rendah dari harga beli. Tetap simpan?')) return;
-  kirim(form, async () => {
-    const hasil = await panggil('simpan', data);
-    form.reset();
-    el('status').textContent = hasil.pesan;
+/** Tab switches made by the user drop the old status message; programmatic ones (after save) keep it. */
+function selectTab(name, options) {
+  announce('');
+  showTab(name, options);
+}
+
+function showTab(name, { focus = false } = {}) {
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const selected = tab.dataset.tab === name;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    byId(`panel-${tab.dataset.tab}`).hidden = !selected;
+    if (selected && focus) tab.focus();
+  }
+}
+
+function onTabKeydown(event) {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const index = tabs.indexOf(event.currentTarget);
+  const targets = {
+    ArrowRight: (index + 1) % tabs.length,
+    ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+    ArrowDown: (index + 1) % tabs.length,
+    ArrowUp: (index - 1 + tabs.length) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1,
+  };
+  if (!(event.key in targets)) return;
+  event.preventDefault();
+  selectTab(tabs[targets[event.key]].dataset.tab, { focus: true });
+}
+
+function focusFirstField(entityKey) {
+  focusControl(forms[entityKey].elements[ENTITIES[entityKey].fields[0].key]);
+}
+
+/** Opens a form tab in "add" mode (leaving any half-finished edit behind). */
+function openAddForm(entityKey) {
+  if (state.editing[entityKey] !== null) resetForm(entityKey, { keepSticky: false });
+  showTab(entityKey);
+  focusFirstField(entityKey);
+}
+
+/* ------------------------------------------------------------------ *
+ * Form building and validation display
+ * ------------------------------------------------------------------ */
+
+function createField(entityKey, field) {
+  const id = `${entityKey}-${field.key}`;
+  const hintId = field.hint ? `${id}-hint` : '';
+  const attrs = {
+    id,
+    name: field.key,
+    required: Boolean(field.required),
+    maxlength: field.maxLength,
+    'aria-describedby': hintId || null,
+  };
+
+  let control;
+  if (field.type === 'select') {
+    control = el('select', { ...attrs, class: 'input' }, el('option', { value: '' }, field.placeholder));
+  } else if (field.type === 'textarea') {
+    control = el('textarea', { ...attrs, class: 'input', rows: 2 });
+  } else if (field.numeric) {
+    control = el('input', {
+      ...attrs, class: 'input', type: 'text', inputmode: 'numeric', maxlength: MAX_DIGITS, autocomplete: 'off',
+    });
+  } else {
+    control = el('input', { ...attrs, class: field.upper ? 'input uppercase' : 'input', type: 'text', autocomplete: 'off' });
+  }
+  // Floating label needs a placeholder to detect an empty field; selects always float.
+  if (control.tagName !== 'SELECT') control.setAttribute('placeholder', ' ');
+  control.dataset.describedby = hintId;
+
+  const label = el('label', { for: id, class: 'float-label' }, field.label);
+  if (field.required) label.append(el('span', { 'aria-hidden': 'true' }, ' *'));
+
+  const wrapper = el('div', { class: field.wide ? 'field col-span-full' : 'field' }, label, control);
+  if (field.hint) wrapper.append(el('p', { class: 'hint', id: hintId }, field.hint));
+  wrapper.append(el('p', { class: 'field-error', id: `${id}-error`, hidden: true }));
+  return wrapper;
+}
+
+function buildForm(entityKey) {
+  const entity = ENTITIES[entityKey];
+  const form = byId(`form-${entityKey}`);
+  form.querySelector('[data-fields]').append(...entity.fields.map((field) => createField(entityKey, field)));
+  for (const field of entity.fields) {
+    if (field.type === 'select') enhanceSelect(form.elements[field.key], field.placeholder);
+  }
+
+  form.addEventListener('submit', (event) => handleSubmit(entityKey, event));
+  form.addEventListener('input', (event) => clearFieldError(event.target));
+  form.querySelector('[data-cancel]').addEventListener('click', () => {
+    const goBack = state.backToDashboard[entityKey];
+    resetForm(entityKey, { keepSticky: false });
+    announce('Perubahan dibatalkan.', 'info');
+    if (goBack) showTab('dashboard');
   });
-});
+  forms[entityKey] = form;
+}
+
+/* ------------------------------------------------------------------ *
+ * Searchable selects (Select2). Without Select2 the native select stays in use.
+ * ------------------------------------------------------------------ */
+
+function hasSelect2() {
+  return Boolean(window.jQuery && window.jQuery.fn && window.jQuery.fn.select2);
+}
+
+function isEnhanced(select) {
+  return hasSelect2() && select.classList.contains('select2-hidden-accessible');
+}
+
+function enhanceSelect(select, placeholder) {
+  if (!hasSelect2()) return;
+  const $select = window.jQuery(select);
+  $select.select2({
+    width: '100%',
+    placeholder,
+    minimumResultsForSearch: 0,
+    language: { noResults: () => 'Tidak ada hasil.', searching: () => 'Mencari…' },
+  });
+  // Select2 raises jQuery events, which native listeners (the form's input handler) never see.
+  $select.on('change', () => clearFieldError(select));
+  // jQuery 3.6+ no longer focuses Select2's search box on open by itself.
+  $select.on('select2:open', () => {
+    const search = document.querySelector('.select2-container--open .select2-search__field');
+    if (!search) return;
+    search.setAttribute('placeholder', 'Cari…');
+    search.setAttribute('aria-label', `Cari ${select.name}`);
+    search.focus();
+  });
+}
+
+/** After the value or the options of a select changed from code, refresh what Select2 shows. */
+function syncSelect(select) {
+  if (isEnhanced(select)) window.jQuery(select).trigger('change.select2');
+}
+
+function focusControl(control) {
+  const selection = isEnhanced(control) ? control.parentElement.querySelector('.select2-selection') : null;
+  (selection || control).focus();
+}
+
+function clearFieldError(control) {
+  if (!control.id) return;
+  const errorEl = byId(`${control.id}-error`);
+  if (!errorEl) return;
+  control.removeAttribute('aria-invalid');
+  errorEl.hidden = true;
+  errorEl.textContent = '';
+  if (control.dataset.describedby) control.setAttribute('aria-describedby', control.dataset.describedby);
+  else control.removeAttribute('aria-describedby');
+}
+
+function clearErrors(form) {
+  for (const control of form.querySelectorAll('[aria-invalid]')) clearFieldError(control);
+  const summary = form.querySelector('[data-form-error]');
+  summary.hidden = true;
+  summary.textContent = '';
+}
+
+function showErrors(form, errors) {
+  const general = [];
+  let firstInvalid = null;
+
+  for (const { field, message } of errors) {
+    const control = field ? form.elements[field] : null;
+    if (!control) {
+      general.push(message);
+      continue;
+    }
+    const errorEl = byId(`${control.id}-error`);
+    errorEl.textContent = errorEl.hidden ? message : `${errorEl.textContent} ${message}`;
+    errorEl.hidden = false;
+    control.setAttribute('aria-invalid', 'true');
+    control.setAttribute('aria-describedby', [control.dataset.describedby, errorEl.id].filter(Boolean).join(' '));
+    if (!firstInvalid) firstInvalid = control;
+  }
+
+  const summary = form.querySelector('[data-form-error]');
+  summary.textContent = general.join(' ');
+  summary.hidden = general.length === 0;
+  if (firstInvalid) focusControl(firstInvalid);
+}
+
+function readForm(form, fields) {
+  const values = {};
+  for (const field of fields) values[field.key] = form.elements[field.key].value.trim();
+  return values;
+}
+
+/** Quick checks for instant feedback. The server repeats them and adds the rules that need stored data. */
+function validateClient(fields, values) {
+  const errors = [];
+  for (const field of fields) {
+    const value = values[field.key];
+    if (field.required && !value) {
+      errors.push({ field: field.key, message: `${field.label} wajib diisi.` });
+    } else if (field.numeric && value && !/^\d+$/.test(value)) {
+      errors.push({
+        field: field.key,
+        message: `${field.label}: isi angka bulat saja, tanpa titik, koma, atau spasi.`,
+      });
+    }
+  }
+  return errors;
+}
+
+function setBusy(form, busy) {
+  form.querySelector('[type="submit"]').disabled = busy;
+  form.setAttribute('aria-busy', String(busy));
+}
+
+function updateFormMode(entityKey) {
+  const entity = ENTITIES[entityKey];
+  const form = forms[entityKey];
+  const editing = state.editing[entityKey] !== null;
+  byId(`${entityKey}-form-title`).textContent = `${editing ? 'Ubah' : 'Tambah'} ${entity.noun}`;
+  form.querySelector('[type="submit"]').textContent = editing ? 'Simpan perubahan' : `Simpan ${entity.noun}`;
+  form.querySelector('[data-cancel]').hidden = !editing;
+}
+
+function resetForm(entityKey, { keepSticky }) {
+  const entity = ENTITIES[entityKey];
+  const form = forms[entityKey];
+  const kept = keepSticky
+    ? entity.keepOnCreate.map((key) => [key, form.elements[key].value])
+    : [];
+
+  form.reset();
+  for (const [key, value] of kept) form.elements[key].value = value;
+  for (const select of form.querySelectorAll('select')) syncSelect(select);
+  state.editing[entityKey] = null;
+  state.backToDashboard[entityKey] = false;
+  clearErrors(form);
+  updateFormMode(entityKey);
+}
+
+/* ------------------------------------------------------------------ *
+ * Actions
+ * ------------------------------------------------------------------ */
+
+async function handleSubmit(entityKey, event) {
+  event.preventDefault();
+  const entity = ENTITIES[entityKey];
+  const form = forms[entityKey];
+
+  clearErrors(form);
+  const payload = readForm(form, entity.fields);
+  payload.id = state.editing[entityKey] || '';
+
+  const clientErrors = validateClient(entity.fields, payload);
+  if (clientErrors.length > 0) {
+    showErrors(form, clientErrors);
+    return;
+  }
+
+  announce('');
+  setBusy(form, true);
+  try {
+    const result = await callServer(entity.saveFn, payload);
+    if (!result.ok) {
+      showErrors(form, result.errors);
+      return;
+    }
+    const wasEditing = Boolean(payload.id);
+    const goBack = wasEditing && state.backToDashboard[entityKey];
+    applyData(result.data);
+    resetForm(entityKey, { keepSticky: !wasEditing });
+    announce(`${capitalize(entity.noun)} "${payload[entity.nameKey].toUpperCase()}" ${wasEditing ? 'diperbarui' : 'disimpan'}.`);
+    if (goBack) {
+      showTab('dashboard');
+      byId(`${entityKey}-list-title`).focus();
+    } else {
+      form.elements[entity.nameKey].focus();
+    }
+  } catch (error) {
+    reportFailure('menyimpan', error);
+  } finally {
+    setBusy(form, false);
+  }
+}
+
+function startEdit(entityKey, id) {
+  const entity = ENTITIES[entityKey];
+  const record = state[entityKey].find((item) => item.id === id);
+  if (!record) return;
+
+  const form = forms[entityKey];
+  clearErrors(form);
+  for (const field of entity.fields) form.elements[field.key].value = String(record[field.key]);
+  for (const select of form.querySelectorAll('select')) syncSelect(select);
+  state.editing[entityKey] = id;
+  state.backToDashboard[entityKey] = true;
+  updateFormMode(entityKey);
+  announce(`Mengubah ${entity.noun} "${record[entity.nameKey]}".`, 'info');
+  showTab(entityKey);
+  form.elements[entity.nameKey].focus();
+}
+
+function askConfirm(message) {
+  const dialog = byId('confirm-dialog');
+  return new Promise((resolve) => {
+    byId('confirm-message').textContent = message;
+    // returnValue survives between openings; reset it so Escape always counts as "cancel".
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+    dialog.showModal();
+    // Safer default than "Hapus". The autofocus attribute is blocked inside cross-origin iframes, so focus explicitly.
+    byId('confirm-cancel').focus();
+  });
+}
+
+async function removeRecord(entityKey, record) {
+  const entity = ENTITIES[entityKey];
+  const label = record[entity.nameKey];
+  const confirmed = await askConfirm(`Hapus ${entity.noun} "${label}"? Data ini tidak bisa dikembalikan dari aplikasi.`);
+  if (!confirmed) return;
+
+  try {
+    const result = await callServer(entity.deleteFn, record.id);
+    if (!result.ok) {
+      announce(result.errors[0].message, 'error');
+      return;
+    }
+    applyData(result.data);
+    if (state.editing[entityKey] === record.id) resetForm(entityKey, { keepSticky: false });
+    announce(`${capitalize(entity.noun)} "${label}" dihapus.`);
+    byId(`${entityKey}-list-title`).focus();
+  } catch (error) {
+    reportFailure('menghapus', error);
+  }
+}
+
+function triggerDownload(filename, content) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = el('a', { href: url, download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function handleExport(which, button) {
+  button.disabled = true;
+  try {
+    const { filename, content, count } = await callServer('exportCsv', which);
+    triggerDownload(filename, content);
+    announce(`${filename} diunduh (${count} baris data).`);
+  } catch (error) {
+    reportFailure('membuat CSV', error);
+  } finally {
+    renderExport();
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Dashboard tables (DataTables)
+ * ------------------------------------------------------------------ */
+
+function hasDataTables() {
+  return Boolean(window.jQuery && window.jQuery.fn && window.jQuery.fn.dataTable);
+}
+
+function renderActions(_data, type, row) {
+  if (type !== 'display') return '';
+  const id = escapeHtml(row.id);
+  return '<div class="flex gap-1">'
+    + `<button type="button" class="btn btn-sm" data-action="edit" data-id="${id}">Ubah</button>`
+    + `<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${id}">Hapus</button>`
+    + '</div>';
+}
+
+function dataTableLanguage(noun) {
+  return {
+    search: `Cari ${noun}:`,
+    lengthMenu: 'Tampilkan _MENU_ baris',
+    info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ baris',
+    infoEmpty: 'Tidak ada baris',
+    infoFiltered: '(disaring dari _MAX_ baris)',
+    zeroRecords: `Tidak ada ${noun} yang cocok.`,
+    emptyTable: `Belum ada ${noun}.`,
+    paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' },
+    aria: {
+      sortAscending: ': urutkan naik',
+      sortDescending: ': urutkan turun',
+      paginate: {
+        first: 'Halaman pertama', previous: 'Halaman sebelumnya', next: 'Halaman berikutnya', last: 'Halaman terakhir',
+      },
+    },
+  };
+}
+
+function buildTable(entityKey) {
+  const $ = window.jQuery;
+  const entity = ENTITIES[entityKey];
+  // render.text() escapes HTML; DataTables would otherwise insert cell data as markup.
+  const textRender = $.fn.dataTable.render.text();
+
+  const columns = entity.fields.map((field) => ({
+    data: field.key,
+    title: field.tableTitle || field.label,
+    visible: !field.hideInTable,
+    className: [field.numeric ? 'text-right' : '', field.columnClass].filter(Boolean).join(' '),
+    render: field.numeric
+      ? (value, type) => (type === 'display' ? numberFormat.format(value) : value)
+      : textRender,
+  }));
+  columns.push({
+    data: null, title: 'Aksi', orderable: false, searchable: false, className: 'whitespace-nowrap', render: renderActions,
+  });
+
+  const table = $(`#table-${entityKey}`).DataTable({
+    data: [],
+    columns,
+    autoWidth: false,
+    order: entity.defaultOrder,
+    pageLength: entity.pageLength,
+    lengthMenu: [10, 25, 50, 100],
+    dom: '<"tbl-top"lf><"tbl-body"t><"tbl-bottom"ip>',
+    language: dataTableLanguage(entity.noun),
+    createdRow(row, record) {
+      for (const button of row.querySelectorAll('button[data-action]')) {
+        const verb = button.dataset.action === 'edit' ? 'Ubah' : 'Hapus';
+        button.setAttribute('aria-label', `${verb} ${entity.noun} ${record[entity.nameKey]}`);
+      }
+    },
+  });
+
+  $(table.table().body()).on('click', 'button[data-action]', (event) => {
+    const button = event.currentTarget;
+    const record = state[entityKey].find((item) => item.id === button.dataset.id);
+    if (!record) return;
+    if (button.dataset.action === 'edit') startEdit(entityKey, record.id);
+    else removeRecord(entityKey, record);
+  });
+
+  tables[entityKey] = table;
+}
+
+/** Sets a minimum width on columns marked fitWidth: the longest value over all rows (not only the current page) plus cell padding. */
+function fitColumns(entityKey) {
+  const table = tables[entityKey];
+  const style = getComputedStyle(byId(`table-${entityKey}`));
+  const context = document.createElement('canvas').getContext('2d');
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  ENTITIES[entityKey].fields.forEach((field, index) => {
+    if (!field.fitWidth) return;
+    const widest = Math.max(0, ...state[entityKey].map((item) => context.measureText(String(item[field.key])).width));
+    table.column(index).header().style.minWidth = `${Math.ceil(widest) + 24}px`;
+  });
+}
+
+function renderTable(entityKey) {
+  byId(`count-${entityKey}`).textContent = `(${state[entityKey].length})`;
+  const table = tables[entityKey];
+  if (!table) return;
+  // Newest first; draw(false) keeps the current page and search.
+  table.clear().rows.add([...state[entityKey]].reverse()).draw(false);
+  fitColumns(entityKey);
+}
+
+/* ------------------------------------------------------------------ *
+ * Rendering
+ * ------------------------------------------------------------------ */
+
+function applyData(data) {
+  state.kategori = data.kategori;
+  state.produk = data.produk;
+  state.loaded = true;
+  renderAll();
+}
+
+function renderAll() {
+  renderKategoriOptions();
+  renderSuggestions();
+  renderTable('produk');
+  renderTable('kategori');
+  renderExport();
+}
+
+function renderKategoriOptions() {
+  const select = forms.produk.elements.kategori;
+  const current = select.value;
+  const names = state.kategori.map((item) => item.nama).sort((a, b) => a.localeCompare(b, 'id'));
+  select.replaceChildren(
+    el('option', { value: '' }, 'Pilih kategori'),
+    ...names.map((name) => el('option', { value: name }, name)),
+  );
+  select.value = current;
+  syncSelect(select);
+  byId('produk-no-kategori').hidden = !state.loaded || state.kategori.length > 0;
+}
+
+/** Rebuilds a select's options (placeholder first) and keeps the current choice. */
+function fillSelect(select, placeholder, values) {
+  const current = select.value;
+  const unique = [...new Set(values.filter(Boolean))];
+  select.replaceChildren(
+    el('option', { value: '' }, placeholder),
+    ...unique.map((value) => el('option', { value }, value)),
+  );
+  select.value = current;
+  syncSelect(select);
+}
+
+function renderSuggestions() {
+  const { satuan, jenis } = forms.produk.elements;
+  fillSelect(satuan, 'Pilih satuan', [...SEED_SATUAN, ...state.produk.map((item) => item.satuan)]);
+  fillSelect(jenis, 'Pilih jenis', [...SEED_JENIS, ...state.produk.map((item) => item.jenis)]);
+}
+
+function renderExport() {
+  for (const button of document.querySelectorAll('[data-export]')) {
+    const which = button.dataset.export;
+    const count = state[which].length;
+    button.disabled = count === 0;
+    button.textContent = `Unduh ${which} (${count} baris)`;
+  }
+  const empty = ['kategori', 'produk'].filter((which) => state[which].length === 0);
+  byId('export-note').textContent = empty.length > 0 ? `Belum ada data ${empty.join(' dan ')} untuk diekspor.` : '';
+}
+
+/* ------------------------------------------------------------------ *
+ * Startup
+ * ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ *
+ * Clock and logout
+ * ------------------------------------------------------------------ */
+
+// Uses the device's time zone. hourCycle h23 avoids "24.00" at midnight; id-ID separates time with dots.
+const clockDateFormat = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const clockTimeFormat = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
+function updateClock() {
+  const now = new Date();
+  byId('clock-date').textContent = clockDateFormat.format(now);
+  byId('clock-time').textContent = clockTimeFormat.format(now).replace(/\./g, ':');
+}
+
+/** Same as an expired PIN, plus clearing half-filled forms so nothing typed stays behind the PIN screen. */
+function handleLogout() {
+  lockApp('');
+  resetForm('produk', { keepSticky: false });
+  resetForm('kategori', { keepSticky: false });
+}
+
+function init() {
+  buildForm('produk');
+  buildForm('kategori');
+  updateFormMode('produk');
+  updateFormMode('kategori');
+
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+    tab.addEventListener('keydown', onTabKeydown);
+  }
+  for (const button of document.querySelectorAll('[data-add]')) {
+    button.addEventListener('click', () => openAddForm(button.dataset.add));
+  }
+  for (const button of document.querySelectorAll('[data-export]')) {
+    button.addEventListener('click', () => handleExport(button.dataset.export, button));
+  }
+
+  byId('logout-btn').addEventListener('click', handleLogout);
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  byId('gate-form').addEventListener('submit', handleLogin);
+  byId('gate-pin').focus();
+}
+
+init();
 </script>
 </body>
 </html>
